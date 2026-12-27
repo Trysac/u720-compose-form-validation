@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added form validation library with DSL, immutable state, async rule support with debouncing, and accessibility text.
 - Initial project structure from the factory utility template.

@@ -1,30 +1,19 @@
 # Architecture
 
-## Purpose
+## Overview
 
-`io.github.trysac:compose-form-validation` is a small, dependency-free Kotlin library: Validates forms with typed rules, async checks and focus order, as immutable state that Jetpack Compose or any UI can observe
+The library separates form definition, immutable state, and a controller for asynchronous validation.
 
-## Shape
+- `FormDefinition` is an immutable description of fields and their rules, built with a type-safe DSL.
+- `FormState` is a data class holding current values, touched flags, submission flag, sync and async errors, pending flags, and field order. All mutating methods return a new state.
+- `FormController` manages the state flow and coordinates async validation using a `CoroutineScope`. It debounces async rule checks and ensures stale results are dropped by cancelling previous jobs.
+- `Rule` is an interface with `SyncRule` and `AsyncRule` subinterfaces. Sync rules are evaluated immediately; async rules are evaluated after a debounce and may suspend.
+- `SubmitResult` is a sealed class representing either a valid submission with final values or an invalid one with the first invalid field name.
+- `accessibilityText` generates a string suitable for a semantics description, combining label, pending state, and visible errors.
 
-```text
-caller code --> package io.github.trysac.compose_form_validation (src/main/kotlin)
-                    |
-                    +-- objects and top-level functions that are pure; no I/O, no global mutable state
-                    +-- internal or private helpers (optional)
-```
+## Key decisions
 
-- **Public API**: every public declaration of the package. `internal` and `private` declarations
-  may change without a major version.
-- **Errors**: invalid input throws an `IllegalArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `@throws`. The library never prints or exits.
-- **Side effects**: none. If a feature needs I/O, accept an `InputStream`, a `Reader` or a small
-  interface instead of opening resources, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/Check.java` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+- **Code point counting** for `minLength` and `maxLength` to correctly handle Unicode characters.
+- **Error visibility** requires either a blur or a submit attempt per field.
+- **Async rule ordering**: when multiple async rules exist for a field, all are run in order after debounce; if any fail, the error is added. Thrown exceptions are converted to `check_failed`.
+- **Immutability**: all state changes go through `copy` on the data class; no mutable collections are exposed.
